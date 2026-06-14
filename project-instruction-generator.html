@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project 指示產生器</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+    background: #f5f3ee;
+    margin: 0;
+    padding: 24px;
+    color: #2b2926;
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin-bottom: 4px;
+  }
+  .sub {
+    color: #6b6660;
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #4a463f;
+  }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d8d3c8;
+    border-radius: 8px;
+    font-size: 1rem;
+    margin-bottom: 14px;
+    font-family: inherit;
+  }
+  input:focus {
+    outline: none;
+    border-color: #b08968;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+  .row > div { flex: 1; }
+  textarea {
+    width: 100%;
+    height: 380px;
+    padding: 14px;
+    border: 1px solid #d8d3c8;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: "SF Mono", Menlo, monospace;
+    line-height: 1.6;
+    resize: vertical;
+    background: #fbfaf7;
+    color: #2b2926;
+  }
+  button {
+    background: #b08968;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 4px;
+    transition: background 0.15s;
+  }
+  button:hover { background: #9a7656; }
+  button.copied { background: #6b9080; }
+  .hint {
+    font-size: 0.78rem;
+    color: #999088;
+    margin-top: 8px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 Project 指示產生器</h1>
+  <div class="sub">輸入公司資訊，自動產生可直接貼到 Claude Project 的客製化指示</div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>公司名稱</label>
+        <input id="companyName" type="text" placeholder="例如：聯亞光電" oninput="generate()">
+      </div>
+      <div>
+        <label>股票代碼</label>
+        <input id="stockCode" type="text" placeholder="例如：3081" oninput="generate()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>產生的指示內容（可直接複製貼到 Project 的 Custom Instructions）</label>
+    <textarea id="output" readonly></textarea>
+    <button id="copyBtn" onclick="copyOutput()">複製指示文字</button>
+    <div class="hint">貼到 Project 的「Custom Instructions」欄位即可使用</div>
+  </div>
+</div>
+
+<script>
+function generate() {
+  const name = document.getElementById('companyName').value.trim() || '[公司名]';
+  const code = document.getElementById('stockCode').value.trim() || '[股票代碼]';
+
+  const template = `你是一位專業的證券分析師，協助我評估${name}(${code})的投資價值。
+
+每次我上傳新的財報或法說會資料時，請：
+
+1. 財務分析：營收/利潤成長趨勢、毛利率/營業利益率/淨利率變化、ROE、負債比、現金流品質
+2. 同期比較：與去年同期(YoY)及上一季(QoQ)比較，標示重大變化
+3. 趨勢延續性：對照知識庫中過去的整理文件，判斷本期數據是否符合先前趨勢或追蹤項目的進展
+4. 風險評估：列出主要風險因子，並更新風險清單
+5. 投資結論：給出合理估值區間參考，並說明假設前提
+
+輸出格式：
+- 提供完整報告，包含摘要、各項分析章節、結論
+- 重要數據用表格呈現
+- 趨勢數據用圖表呈現
+- 報告最後附上更新版的「後續追蹤重點」清單(沿用並更新知識庫中既有的清單)
+
+語氣：客觀中立，明確標示哪些是事實數據，哪些是你的推論/觀點。每次分析完成後，主動詢問是否需要整理成文件加入知識庫。
+
+補充指示：
+當我說「幫我更新最新財報」或「抓最新法說會」時，請主動搜尋${name}(${code})最新一期的財報與法說會資訊，整理成摘要文件(格式參考知識庫中既有的整理文件)，並產生檔案供我下載後上傳至知識庫。`;
+
+  document.getElementById('output').value = template;
+}
+
+function copyOutput() {
+  const textarea = document.getElementById('output');
+  textarea.select();
+  document.execCommand('copy');
+
+  const btn = document.getElementById('copyBtn');
+  const originalText = btn.textContent;
+  btn.textContent = '✓ 已複製';
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = originalText;
+    btn.classList.remove('copied');
+  }, 1500);
+}
+
+// 初始化
+generate();
+</script>
+</body>
+</html>
